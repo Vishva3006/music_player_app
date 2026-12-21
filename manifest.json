@@ -1,0 +1,25 @@
+{
+  "name": "Lumina — Black & Gold Music Player",
+  "short_name": "Lumina",
+  "description": "Lumina: Premium black & gold offline MP3 music player with Bass Boost, Vibing Sound Controls, and 7-Band EQ.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#060608",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

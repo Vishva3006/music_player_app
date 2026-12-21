@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lumina" />
+  <meta name="description" content="Lumina — Premium black & gold offline MP3 music player with Bass Boost, Vibing Sound Controls, and 7-Band Equalizer for Mobile & PC." />
+  <title>Lumina — Black &amp; Gold Music Player</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-512.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Hidden Audio Element driven by Web Audio API -->
+  <audio id="audio-el" crossorigin="anonymous" preload="metadata"></audio>
+
+  <!-- Hidden File Inputs -->
+  <input id="file-input" type="file" accept="audio/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.opus,.webm" multiple hidden />
+  <input id="folder-input" type="file" webkitdirectory directory multiple accept="audio/*" hidden />
+
+  <!-- Subtle Ambient Gold Sheen Backdrop -->
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <!-- Drag & Drop Overlay -->
+  <div id="drop-overlay" class="drop-overlay" aria-hidden="true">
+    <div class="drop-overlay-card">
+      <div class="drop-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M9 18V5l12-2v13" />
+          <circle cx="6" cy="18" r="3" />
+          <circle cx="18" cy="16" r="3" />
+        </svg>
+      </div>
+      <h2>Drop Audio Files</h2>
+      <p>MP3, WAV, FLAC, M4A, OGG &mdash; saved offline inside your device</p>
+    </div>
+  </div>
+
+  <!-- Main Application Shell -->
+  <div class="app-shell">
+    <!-- Left Sidebar (Desktop) -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-emblem">
+          <img class="brand-logo-img" src="icons/lumina-logo.png" alt="Lumina logo" />
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">LUMINA</span>
+          <span class="brand-sub">CLASSICAL AUDIO</span>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-view="now-playing">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3a9 9 0 0 1 9 9" opacity="0.5"/></svg>
+          <span>Now Playing</span>
+        </button>
+        <button class="nav-btn" data-view="library">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M11 8l5 2.5L11 13V8z"/></svg>
+          <span>Offline Library</span>
+          <span id="nav-count" class="nav-badge">0</span>
+        </button>
+        <button class="nav-btn" data-view="sound">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span>Bass &amp; Vibe</span>
+        </button>
+        <button class="nav-btn" data-view="playlists">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>
+          <span>Playlists</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="sidebar-actions">
+        <button id="btn-import-files" class="btn-gold-primary full-width">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Add MP3 / Audio</span>
+        </button>
+        <button id="btn-import-folder" class="btn-gold-outline full-width">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>Import Folder</span>
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="storage-pill">
+          <span class="status-dot"></span>
+          <span id="storage-status">Offline Ready</span>
+        </div>
+        <button id="btn-install-pwa" class="btn-link-gold" hidden>
+          Install App on Device
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-area">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-mobile-brand">
+          <img class="mobile-logo-img" src="icons/icon-192.png" alt="Lumina" />
+          <span class="brand-name-sm">LUMINA</span>
+        </div>
+
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input id="search-input" type="search" placeholder="Search songs, artists, albums..." autocomplete="off" />
+        </div>
+
+        <div class="topbar-controls">
+          <button id="btn-quick-bass" class="pill-toggle" title="Toggle Bass Boost">
+            <span class="pill-dot"></span>
+            <span>BASS</span>
+          </button>
+          <button id="btn-quick-vibe" class="pill-toggle" title="Toggle Vibing Sound">
+            <span class="pill-dot"></span>
+            <span>VIBE</span>
+          </button>
+          <button id="btn-sleep-timer" class="icon-btn" title="Sleep Timer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span id="sleep-badge" class="mini-badge" hidden></span>
+          </button>
+          <button id="btn-mobile-add" class="icon-btn mobile-only" title="Add MP3 / Audio">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: Now Playing -->
+      <section id="view-now-playing" class="view active">
+        <div class="now-playing-grid">
+          <div class="stage-card">
+            <div class="vinyl-stage">
+              <div class="vinyl-glow" id="vinyl-glow"></div>
+              <div class="turntable-ring">
+                <div class="vinyl-disc" id="vinyl-disc">
+                  <div class="vinyl-grooves"></div>
+                  <div class="vinyl-label" id="vinyl-label">
+                    <img id="cover-img" alt="Album artwork" hidden />
+                    <div id="cover-placeholder" class="cover-placeholder">
+                      <span class="monogram">L</span>
+                      <span class="monogram-sub">HI-FI</span>
+                    </div>
+                  </div>
+                  <div class="vinyl-spindle"></div>
+                </div>
+              </div>
+              <div class="tonearm" id="tonearm" aria-hidden="true"></div>
+            </div>
+
+            <div class="track-hero">
+              <div class="track-meta-hero">
+                <span id="hero-badge" class="gold-tag">STUDIO MASTER</span>
+                <h1 id="hero-title">Select a Track</h1>
+                <p id="hero-artist">Import MP3 songs from your device or play a sample track</p>
+              </div>
+              <div class="hero-actions">
+                <button id="btn-hero-fav" class="icon-btn fav-btn" title="Favorite">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+                <button id="btn-hero-sound" class="btn-gold-outline compact">
+                  <span>Sound Rack</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Gold Visualizer -->
+            <div class="visualizer-wrap">
+              <div class="visualizer-header">
+                <span class="viz-label">GOLD SPECTRUM ANALYZER</span>
+                <div class="viz-modes">
+                  <button class="viz-mode-btn active" data-viz="bars">Bars</button>
+                  <button class="viz-mode-btn" data-viz="wave">Wave</button>
+                  <button class="viz-mode-btn" data-viz="pulse">Aura</button>
+                </div>
+              </div>
+              <canvas id="visualizer-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Right Column: Up Next & Quick Vibe Knobs -->
+          <div class="side-stage">
+            <div class="panel-card quick-rack">
+              <div class="panel-head">
+                <h3>Quick Sound Sculpt</h3>
+                <button id="btn-open-full-eq" class="text-link">Full EQ &rarr;</button>
+              </div>
+              <div class="knob-row">
+                <div class="dial-control">
+                  <label for="quick-bass-slider">Bass Boost</label>
+                  <input id="quick-bass-slider" class="gold-slider" type="range" min="0" max="15" step="0.5" value="0" />
+                  <span id="quick-bass-val" class="val-gold">0.0 dB</span>
+                </div>
+                <div class="dial-control">
+                  <label for="quick-vibe-slider">Vibing Depth</label>
+                  <input id="quick-vibe-slider" class="gold-slider" type="range" min="0" max="100" step="1" value="0" />
+                  <span id="quick-vibe-val" class="val-gold">0%</span>
+                </div>
+              </div>
+              <div class="preset-chips" id="quick-presets"></div>
+            </div>
+
+            <div class="panel-card queue-card">
+              <div class="panel-head">
+                <h3>Up Next Queue</h3>
+                <span id="queue-count" class="muted-small">0 tracks</span>
+              </div>
+              <div id="queue-list" class="queue-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Offline Library -->
+      <section id="view-library" class="view">
+        <div class="view-header">
+          <div>
+            <h2>Offline Library</h2>
+            <p class="view-sub">Stored locally on your device for uninterrupted offline listening</p>
+          </div>
+          <div class="view-header-actions">
+            <select id="sort-select" class="gold-select" aria-label="Sort tracks">
+              <option value="recent">Recently Added</option>
+              <option value="title">Title (A–Z)</option>
+              <option value="artist">Artist (A–Z)</option>
+              <option value="duration">Duration</option>
+              <option value="favorites">Favorites First</option>
+            </select>
+            <button id="btn-lib-add" class="btn-gold-primary compact">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Add Audio</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <button class="filter-chip active" data-filter="all">All Tracks</button>
+          <button class="filter-chip" data-filter="favorites">Favorites</button>
+          <button class="filter-chip" data-filter="local">My MP3s</button>
+          <button class="filter-chip" data-filter="demo">Built-In Studio</button>
+        </div>
+
+        <div class="library-drop-hint" id="library-drop-hint">
+          <span>Tip: Drag &amp; drop MP3, WAV, FLAC, M4A, or OGG files anywhere to save them offline.</span>
+        </div>
+
+        <div id="track-list" class="track-table-wrap"></div>
+      </section>
+
+      <!-- VIEW 3: Bass & Vibing Sound Controls -->
+      <section id="view-sound" class="view">
+        <div class="view-header">
+          <div>
+            <h2>Bass &amp; Vibing Studio</h2>
+            <p class="view-sub">Real-time Web Audio mastering engine &mdash; tuned for deep warmth &amp; classic shimmer</p>
+          </div>
+          <div class="view-header-actions">
+            <button id="btn-reset-sound" class="btn-gold-outline compact">Reset Flat</button>
+          </div>
+        </div>
+
+        <!-- Master Signature Cards -->
+        <div class="sound-hero-grid">
+          <div class="sound-module gold-frame" id="module-bass">
+            <div class="module-head">
+              <div>
+                <span class="module-tag">LOW FREQUENCY ENGINE</span>
+                <h3>Bass Boost &amp; Sub Warmth</h3>
+              </div>
+              <label class="gold-switch">
+                <input type="checkbox" id="toggle-bass" />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <label for="slider-bass">Bass Punch (80 Hz)</label>
+                <span id="val-bass" class="val-gold">0.0 dB</span>
+              </div>
+              <input id="slider-bass" class="gold-slider thick" type="range" min="0" max="15" step="0.5" value="0" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <label for="slider-sub">Sub-Bass Warmth (48 Hz)</label>
+                <span id="val-sub" class="val-gold">0.0 dB</span>
+              </div>
+              <input id="slider-sub" class="gold-slider" type="range" min="0" max="12" step="0.5" value="0" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <label for="slider-clarity">Treble Gold Shine (10 kHz)</label>
+                <span id="val-clarity" class="val-gold">0.0 dB</span>
+              </div>
+              <input id="slider-clarity" class="gold-slider" type="range" min="-6" max="10" step="0.5" value="0" />
+            </div>
+          </div>
+
+          <div class="sound-module gold-frame" id="module-vibe">
+            <div class="module-head">
+              <div>
+                <span class="module-tag">ATMOSPHERIC SPATIALIZER</span>
+                <h3>Vibing Sound Control</h3>
+              </div>
+              <label class="gold-switch">
+                <input type="checkbox" id="toggle-vibe" />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <label for="slider-vibe-depth">Vibe Hall Reverb</label>
+                <span id="val-vibe-depth" class="val-gold">0%</span>
+              </div>
+              <input id="slider-vibe-depth" class="gold-slider thick" type="range" min="0" max="100" step="1" value="0" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <label for="slider-vibe-width">Stereo Air / Echo Groove</label>
+                <span id="val-vibe-width" class="val-gold">0%</span>
+              </div>
+              <input id="slider-vibe-width" class="gold-slider" type="range" min="0" max="100" step="1" value="0" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <label for="slider-speed">Playback Tempo / Pitch Vibe</label>
+                <span id="val-speed" class="val-gold">1.00×</span>
+              </div>
+              <input id="slider-speed" class="gold-slider" type="range" min="0.75" max="1.35" step="0.01" value="1" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Presets & 7-Band EQ -->
+        <div class="sound-module gold-frame eq-module">
+          <div class="module-head">
+            <div>
+              <span class="module-tag">MASTERING EQUALIZER</span>
+              <h3>7-Band Graphic EQ</h3>
+            </div>
+            <span id="active-preset-label" class="gold-tag">FLAT</span>
+          </div>
+          <div class="preset-chips large" id="full-presets"></div>
+          <div class="eq-bands" id="eq-bands"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: Playlists -->
+      <section id="view-playlists" class="view">
+        <div class="view-header">
+          <div>
+            <h2>Playlists</h2>
+            <p class="view-sub">Curate private golden collections stored offline on your device</p>
+          </div>
+          <button id="btn-new-playlist" class="btn-gold-primary compact">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            <span>New Playlist</span>
+          </button>
+        </div>
+
+        <div id="playlists-grid" class="playlists-grid"></div>
+        <div id="playlist-detail" class="playlist-detail" hidden></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Bottom Persistent Player Bar -->
+  <footer class="player-bar" aria-label="Playback Controls">
+    <div class="progress-rail">
+      <input id="seek-slider" class="seek-slider" type="range" min="0" max="1000" value="0" aria-label="Seek position" />
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <div class="player-bar-inner">
+      <div class="pb-track" id="pb-track-tap">
+        <div class="pb-art" id="pb-art">
+          <img id="pb-cover-img" alt="" hidden />
+          <span id="pb-cover-mono">L</span>
+        </div>
+        <div class="pb-meta">
+          <div id="pb-title" class="pb-title">Lumina</div>
+          <div id="pb-artist" class="pb-artist">Ready for offline music</div>
+        </div>
+        <button id="btn-pb-fav" class="icon-btn hide-mobile" title="Favorite">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </button>
+      </div>
+
+      <div class="pb-controls">
+        <button id="btn-shuffle" class="icon-btn hide-mobile" title="Shuffle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        </button>
+        <button id="btn-prev" class="icon-btn" title="Previous">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+        </button>
+        <button id="btn-play" class="play-btn" title="Play / Pause" aria-label="Play or pause">
+          <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+          <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" hidden><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+        </button>
+        <button id="btn-next" class="icon-btn" title="Next">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+        </button>
+        <button id="btn-repeat" class="icon-btn hide-mobile" title="Repeat mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <span id="repeat-badge" class="mini-badge" hidden>1</span>
+        </button>
+      </div>
+
+      <div class="pb-right hide-mobile">
+        <span class="time-display"><span id="time-current">0:00</span> / <span id="time-total">0:00</span></span>
+        <div class="volume-wrap">
+          <button id="btn-mute" class="icon-btn" title="Mute">
+            <svg id="icon-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </button>
+          <input id="volume-slider" class="gold-slider volume-slider" type="range" min="0" max="1" step="0.01" value="0.88" aria-label="Volume" />
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="Mobile Navigation">
+    <button class="mnav-btn active" data-view="now-playing">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>
+      <span>Play</span>
+    </button>
+    <button class="mnav-btn" data-view="library">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>Library</span>
+    </button>
+    <button class="mnav-btn" data-view="sound">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+      <span>Bass/Vibe</span>
+    </button>
+    <button class="mnav-btn" data-view="playlists">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/><path d="M12 12H3"/><path d="M16 6H3"/></svg>
+      <span>Lists</span>
+    </button>
+  </nav>
+
+  <!-- Modal Container -->
+  <div id="modal-backdrop" class="modal-backdrop" hidden>
+    <div id="modal-box" class="modal-box gold-frame" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
